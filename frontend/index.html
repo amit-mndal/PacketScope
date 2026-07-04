@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PacketScope</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════════════════════════ SIDEBAR ═══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-name">
+        <span class="sidebar-logo-dot"></span>PacketScope
+      </div>
+      <div class="sidebar-logo-sub">Traffic Intelligence</div>
+    </div>
+
+    <nav style="padding:8px 0;flex:1;overflow-y:auto">
+      <div class="sidebar-section-label">Monitor</div>
+
+      <div class="nav-item active" data-page="live">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 12h2l2-6 4 14 3-8 2 4h5"/>
+        </svg>
+        Live Monitor
+      </div>
+
+      <div class="nav-item" data-page="logs">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586
+               a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Packet Logs
+      </div>
+
+      <div class="nav-item" data-page="alerts">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6
+               6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5
+               m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        Alerts
+        <span class="nav-badge hidden" id="alertBadge">0</span>
+      </div>
+
+      <div class="sidebar-section-label">Control</div>
+
+      <div class="nav-item" data-page="rules">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112
+               2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0
+               003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332
+               9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+        Rules
+      </div>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="nav-item" id="signOutBtn">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3
+               3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+        Sign out
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════ MAIN ═══════ -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <span class="topbar-title" id="pageTitle">Live Monitor</span>
+      <div class="topbar-right">
+        <span class="live-counter" id="liveCounter">— pkts</span>
+        <span class="badge badge-green" id="engineBadge">● Running</span>
+        <button class="btn btn-ghost" id="exportCsvBtn">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4
+                 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PAGE: LIVE ─────────────── -->
+    <div class="page active" id="page-live">
+
+      <!-- Metric cards -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Total Packets</div>
+          <div class="metric-value" id="m-total">0</div>
+          <div class="metric-sub" id="m-total-sub">Waiting for traffic…</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Allowed</div>
+          <div class="metric-value" id="m-allowed" style="color:var(--green)">0</div>
+          <div class="metric-sub up" id="m-allowed-sub">0% pass rate</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Blocked</div>
+          <div class="metric-value" id="m-blocked" style="color:var(--red)">0</div>
+          <div class="metric-sub down" id="m-blocked-sub">Rule engine active</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Data Transferred</div>
+          <div class="metric-value" id="m-bytes">0 B</div>
+          <div class="metric-sub" id="m-proto-sub">TCP 0 · UDP 0</div>
+        </div>
+      </div>
+
+      <!-- Bandwidth chart + App distribution -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Bandwidth — last 5 min</span>
+            <span class="badge badge-accent" id="ppsBadge">0 pps</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap">
+              <canvas id="bwChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Applications</span>
+          </div>
+          <div class="card-body">
+            <div class="bar-list" id="appBars">
+              <div class="empty-state" style="padding:20px">
+                <p>Waiting for data…</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top talkers + Top domains -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Talkers</span>
+            <span class="muted" style="font-size:11px">by packet count</span>
+          </div>
+          <div class="card-body" id="topTalkers">
+            <div class="empty-state" style="padding:16px"><p>No data yet</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Domains</span>
+            <span class="muted" style="font-size:11px">SNI + DNS</span>
+          </div>
+          <div class="card-body" id="topDomains">
+            <div class="empty-state" style="padding:16px"><p>No data yet</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live packet stream -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Live Packet Stream</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge badge-green" id="wsBadge">● Connected</span>
+            <button class="btn btn-ghost" id="pauseBtn" style="padding:4px 10px;font-size:11px">
+              Pause
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source IP</th>
+                <th>Dest IP</th>
+                <th>Proto / Port</th>
+                <th>Application</th>
+                <th>Domain (SNI)</th>
+                <th>Bytes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="liveTable">
+              <tr>
+                <td colspan="8">
+                  <div class="empty-state">
+                    <p>Connecting to engine…</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PAGE: LOGS ─────────────── -->
+    <div class="page" id="page-logs">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Packet Logs</span>
+          <div class="search-bar">
+            <input class="search-input" id="f-srcip"    placeholder="Src IP" />
+            <input class="search-input" id="f-dstip"    placeholder="Dst IP" />
+            <input class="search-input" id="f-domain"   placeholder="Domain" />
+            <input class="search-input" id="f-app"      placeholder="App" />
+            <select class="form-select" id="f-proto" style="width:90px;padding:6px 8px;font-size:12px">
+              <option value="">Protocol</option>
+              <option>TCP</option>
+              <option>UDP</option>
+            </select>
+            <select class="form-select" id="f-action" style="width:90px;padding:6px 8px;font-size:12px">
+              <option value="">Action</option>
+              <option>allow</option>
+              <option>block</option>
+              <option>log</option>
+            </select>
+            <button class="btn btn-primary" id="searchBtn">Search</button>
+            <button class="btn btn-ghost"   id="clearBtn">Clear</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Source IP</th>
+                <th>Dest IP</th>
+                <th>Proto</th>
+                <th>Port</th>
+                <th>Application</th>
+                <th>Domain</th>
+                <th>Bytes</th>
+                <th>Flags</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="logsTable">
+              <tr><td colspan="11">
+                <div class="empty-state"><p>Run a search or wait for packets</p></div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    padding:10px 16px;border-top:1px solid var(--border)">
+          <span class="muted" style="font-size:11px" id="logsCount">— results</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" id="logsPrevBtn" style="padding:4px 10px">← Prev</button>
+            <button class="btn btn-ghost" id="logsNextBtn" style="padding:4px 10px">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PAGE: ALERTS ───────────── -->
+    <div class="page" id="page-alerts">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Security Alerts</span>
+          <button class="btn btn-ghost" id="refreshAlertsBtn">Refresh</button>
+        </div>
+        <div class="card-body">
+          <div class="alert-list" id="alertsList">
+            <div class="empty-state"><p>No alerts yet — traffic is clean</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PAGE: RULES ────────────── -->
+    <div class="page" id="page-rules">
+
+      <!-- Add rule form -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Add Rule</span>
+        </div>
+        <div class="card-body">
+          <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:12px">
+            <div class="form-group">
+              <label class="form-label">Type</label>
+              <select class="form-select" id="ruleType">
+                <option value="ip">IP Address</option>
+                <option value="domain">Domain</option>
+                <option value="app">Application</option>
+                <option value="port">Port</option>
+                <option value="protocol">Protocol</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Value</label>
+              <input class="form-input" id="ruleValue" placeholder="e.g. youtube.com" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Action</label>
+              <select class="form-select" id="ruleAction">
+                <option value="block">Block</option>
+                <option value="allow">Allow</option>
+                <option value="log">Log only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority (1–10)</label>
+              <input class="form-input" id="rulePriority" type="number"
+                     min="1" max="10" value="5" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:12px">
+            <label class="form-label">Description (optional)</label>
+            <input class="form-input" id="ruleDesc" placeholder="e.g. Block known scanner" />
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+            <button class="btn btn-primary" id="addRuleBtn">Add Rule</button>
+            <span class="muted" style="font-size:11px" id="ruleMsg"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rules table -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Active Rules</span>
+          <span class="badge badge-gray" id="rulesCount">0 rules</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Value</th>
+                <th>Action</th>
+                <th>Priority</th>
+                <th>Description</th>
+                <th>Enabled</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rulesTable">
+              <tr><td colspan="7">
+                <div class="empty-state"><p>Loading rules…</p></div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+    <!-- end pages -->
+
+  </div><!-- end .main -->
+</div><!-- end #app -->
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PacketScope — Sign in</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-name">PacketScope</div>
+      <div class="login-logo-sub">Network Traffic Intelligence</div>
+    </div>
+
+    <form class="login-form" id="loginForm">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" type="text" id="username"
+               placeholder="admin" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="password"
+               placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div class="login-error hidden" id="loginError"></div>
+      <button class="btn btn-primary" type="submit" id="loginBtn"
+              style="width:100%;justify-content:center;padding:9px">
+        Sign in
+      </button>
+    </form>
+
+    <p class="login-hint" style="margin-top:16px">
+      Default&nbsp;&nbsp;admin&nbsp;/&nbsp;admin123
+    </p>
+  </div>
+</div>
+
+<script>
+  // If already logged in, go straight to dashboard
+  if (localStorage.getItem('ps_token')) {
+    window.location.href = '/';
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const err = document.getElementById('loginError');
+    btn.textContent = 'Signing in…';
+    btn.disabled = true;
+    err.classList.add('hidden');
+
+    const form = new URLSearchParams();
+    form.append('username', document.getElementById('username').value.trim());
+    form.append('password', document.getElementById('password').value);
+
+    try {
+      const res = await fetch('/api/auth/login', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      localStorage.setItem('ps_token', data.access_token);
+      localStorage.setItem('ps_user', data.username);
+      window.location.href = '/';
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.classList.remove('hidden');
+      btn.textContent = 'Sign in';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+backend/venv/
+backend/__pycache__/
+backend/*.pyc
+backend/*.db
+backend/packetscope.db
+.env
+*.pyc
+__pycache__/
