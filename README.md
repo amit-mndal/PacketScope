@@ -36,8 +36,9 @@ Login: admin / admin123
 4. FastAPI streams results live to browser via WebSocket
 5. Dashboard updates in real time — no page refresh needed
 
-##  Project Structure
+## Project Structure
 
+```bash
 PacketScope/
 ├── backend/
 │   ├── main.py              # FastAPI server, WebSocket, Authentication, REST APIs
@@ -52,3 +53,4 @@ PacketScope/
     └── static/
         ├── style.css        # Dark theme styling
         └── app.js           # WebSocket client, charts, search, rule visualization
+```
