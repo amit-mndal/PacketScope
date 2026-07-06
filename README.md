@@ -27,7 +27,7 @@ cd backend
 pip install -r requirements.txt
 uvicorn main:app --port 8000
 
-Open http://localhost:8000
+Open http://localhost:8000 </br>
 Login: admin / admin123
 
 ## How it works
