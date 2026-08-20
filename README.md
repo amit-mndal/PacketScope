@@ -11,13 +11,13 @@ everything live to a web dashboard.
 
 
 ## Features
-- Application detection — YouTube, Netflix, Facebook, 20+ apps
+- Application detection YouTube, Netflix, Facebook, 20+ apps
 - HTTPS domain extraction via TLS SNI (without breaking encryption)
 - Rule engine — block/allow/log by IP, domain, app, port, protocol
 - Searchable packet logs with CSV export
 - Security alerts for every rule violation
 - Bandwidth charts, top talkers, top domains
-- PCAP file support — replay real captured traffic
+- PCAP file support replay real captured traffic
 
 ## Tech Stack
 Python · FastAPI · WebSocket · SQLite · HTML · CSS · JavaScript
